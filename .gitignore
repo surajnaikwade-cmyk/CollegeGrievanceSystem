@@ -1,0 +1,92 @@
+
+# IDE and Editor
+
+.vscode/
+.idea/
+*.iml
+*.swp
+
+
+# Operating System
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+
+# Frontend - React + Vite
+
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/coverage/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+
+# Backend - Java + Spring Boot
+
+grievance/target/
+grievance/build/
+grievance/.gradle/
+*.class
+*.jar
+*.war
+
+# Keep Maven wrapper files
+!grievance/.mvn/wrapper/maven-wrapper.jar
+
+
+# Environment and Secrets
+
+.env
+.env.*
+!.env.example
+
+application-local.properties
+application-secret.properties
+
+
+# Logs and Temporary Files
+
+*.log
+logs/
+*.tmp
+*.bak
+*.old
+
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
+
+
+# Testing and Coverage
+
+coverage/
+.nyc_output/
+
+
+# Database Backups
+
+database/backups/
+*.dump
+*.sql.zip
+
+
+# Postman Local Configuration
+
+.postman/
+
+
+# Nested IDE Settings
+
+**/.vscode/
+**/.idea/
+
+
+ign.txt

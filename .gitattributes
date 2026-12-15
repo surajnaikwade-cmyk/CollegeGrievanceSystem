@@ -1,0 +1,19 @@
+# Normalize text files
+* text=auto
+
+# JavaScript and Java source files
+*.js text
+*.jsx text
+*.css text
+*.html text
+*.java text
+*.json text
+*.xml text
+*.properties text
+
+# Windows scripts
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Linux scripts
+*.sh text eol=lf
