@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import "./App.css";
 
-const API = "http://localhost:8080";
+const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 
 function getErrorMessage(err, fallback) {
   const data = err.response?.data;

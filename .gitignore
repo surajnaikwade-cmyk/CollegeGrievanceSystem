@@ -90,3 +90,8 @@ database/backups/
 
 
 ign.txt
+
+# Environment variables
+.env
+.env.*
+!.env.example
