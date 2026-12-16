@@ -5,6 +5,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -14,17 +15,19 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY =
-            "CollegeGrievanceSystemSecretKey2026ForJWTAuthentication";
-
-    private final SecretKey key = Keys.hmacShaKeyFor(
-            SECRET_KEY.getBytes(StandardCharsets.UTF_8)
-    );
+    private final SecretKey key;
 
     private static final long EXPIRATION_TIME =
             24 * 60 * 60 * 1000;
 
-    // Generate JWT token
+    public JwtService(
+            @Value("${app.jwt.secret}") String secret) {
+
+        this.key = Keys.hmacShaKeyFor(
+                secret.getBytes(StandardCharsets.UTF_8)
+        );
+    }
+
     public String generateToken(String email, String role) {
 
         String cleanRole = role.replace("ROLE_", "")
@@ -40,20 +43,18 @@ public class JwtService {
                 .compact();
     }
 
-    // Extract email
     public String extractEmail(String token) {
         return extractAllClaims(token).getSubject();
     }
 
-    // Extract role
     public String extractRole(String token) {
+
         String role = extractAllClaims(token)
                 .get("role", String.class);
 
         return role.replace("ROLE_", "").toUpperCase();
     }
 
-    // Validate token
     public boolean isTokenValid(String token, String email) {
 
         try {
@@ -67,7 +68,6 @@ public class JwtService {
         }
     }
 
-    // Read token
     private Claims extractAllClaims(String token) {
 
         return Jwts.parser()

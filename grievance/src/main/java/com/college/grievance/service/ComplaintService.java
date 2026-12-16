@@ -93,10 +93,7 @@ public class ComplaintService {
         complaint.setStudent(student);
 
         Complaint savedComplaint =
-                complaintRepository.save(complaint);
-
-        // Automatically assign the complaint
-        assignmentService.autoAssignComplaint(savedComplaint);
+            complaintRepository.save(complaint);
 
         System.out.println(
                 "Complaint submitted successfully. ID: "
@@ -279,13 +276,18 @@ public class ComplaintService {
     // Every staff member can see all complaints
     // ==========================================
 
-    @Transactional(readOnly = true)
+        @Transactional(readOnly = true)
     public List<StaffComplaintResponse> getAssignedComplaintsForStaff(
             String email) {
 
         return assignmentRepository.findAll().stream()
 
                 .filter(a -> a.getComplaint() != null)
+
+                .filter(a -> a.getStaff() != null)
+
+                .filter(a -> a.getStaff().getEmail()
+                        .equalsIgnoreCase(email))
 
                 .sorted(Comparator.comparing(
                         Assignment::getAssignedAt,
@@ -343,16 +345,21 @@ public class ComplaintService {
         // Find its assignment without checking staff email
         Assignment assignment = assignmentRepository.findAll().stream()
 
-                .filter(a -> a.getComplaint() != null)
+            .filter(a -> a.getComplaint() != null)
 
-                .filter(a -> a.getComplaint().getId().equals(complaintId))
+            .filter(a -> a.getComplaint().getId().equals(complaintId))
 
-                .findFirst()
+            .filter(a -> a.getStaff() != null)
 
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Assignment not found for this complaint"
-                        ));
+            .filter(a -> a.getStaff().getEmail()
+                    .equalsIgnoreCase(email))
+
+            .findFirst()
+
+            .orElseThrow(() ->
+                    new RuntimeException(
+                            "You are not authorized to update this complaint"
+                    ));
 
         // Update complaint status
         complaint.setStatus(newStatus);
