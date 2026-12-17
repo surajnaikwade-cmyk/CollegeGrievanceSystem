@@ -122,6 +122,9 @@ const [assignmentsError, setAssignmentsError] = useState("");
 const [adminStaff, setAdminStaff] = useState([]);
 const [staffListLoading, setStaffListLoading] = useState(false);
 const [staffListError, setStaffListError] = useState("");
+const [selectedStaffByComplaint, setSelectedStaffByComplaint] = useState({});
+const [assigningComplaintId, setAssigningComplaintId] = useState(null);
+const [assignmentActionMessage, setAssignmentActionMessage] = useState("");
 // DEPARTMENT FORM STATES
 const [newDepartmentName, setNewDepartmentName] = useState("");
 const [newDepartmentDescription, setNewDepartmentDescription] = useState("");
@@ -624,6 +627,46 @@ const loadAdminStaff = async () => {
   }
 };
 
+// ASSIGN A COMPLAINT TO A STAFF MEMBER
+const assignComplaintToStaff = async (complaintId) => {
+  const staffId = selectedStaffByComplaint[complaintId];
+
+  if (!user?.token || !staffId) {
+    setAssignmentActionMessage("Please select a staff member first.");
+    return;
+  }
+
+  setAssigningComplaintId(complaintId);
+  setAssignmentActionMessage("");
+
+  try {
+    await axios.post(
+      `${API}/api/assignments/${complaintId}/staff/${staffId}`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${user.token}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    setAssignmentActionMessage(`Complaint #${complaintId} assigned successfully.`);
+    setSelectedStaffByComplaint((previous) => ({
+      ...previous,
+      [complaintId]: "",
+    }));
+
+    await Promise.all([loadAdminComplaints(), loadAdminAssignments()]);
+  } catch (err) {
+    setAssignmentActionMessage(
+      getErrorMessage(err, "Unable to assign this complaint.")
+    );
+  } finally {
+    setAssigningComplaintId(null);
+  }
+};
+
   // UPDATE STAFF COMPLAINT STATUS
   const updateStaffComplaintStatus = async (complaintId, status) => {
     if (!user?.token) return;
@@ -1076,6 +1119,8 @@ const studentStatCards = [
   if (user?.role === "ADMIN") {
     if (adminSection === "complaints") {
       loadAdminComplaints();
+      loadAdminAssignments();
+      loadAdminStaff();
     }
     if (adminSection === "analytics") {
   loadAdminComplaints();
@@ -3191,6 +3236,18 @@ useEffect(() => {
       </div>
     )}
 
+    {assignmentActionMessage && (
+      <div className="message">
+        {assignmentActionMessage}
+      </div>
+    )}
+
+    {staffListError && (
+      <div className="error-message">
+        {staffListError}
+      </div>
+    )}
+
     {!adminComplaintsLoading && !adminComplaintsError && (
       <>
         {/* SUMMARY CARD */}
@@ -3290,6 +3347,7 @@ useEffect(() => {
                     <th>Location</th>
                     <th>Status</th>
                     <th>Date</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
 
@@ -3362,6 +3420,70 @@ useEffect(() => {
                                 complaint.submittedAt
                               ).toLocaleDateString()
                             : "—"}
+                        </td>
+
+                        <td>
+                          {(() => {
+                            const existingAssignment = adminAssignments.find(
+                              (assignment) =>
+                                Number(
+                                  assignment.complaint?.id ??
+                                  assignment.complaintId ??
+                                  assignment.complaint
+                                ) === Number(complaint.id)
+                            );
+
+                            if (existingAssignment || status !== "SUBMITTED") {
+                              const assignedStaff =
+                                existingAssignment?.staff?.name ||
+                                existingAssignment?.staffName ||
+                                "Staff assigned";
+                              return (
+                                <span className="complaint-status-badge status-assigned">
+                                  {existingAssignment ? assignedStaff : status.replaceAll("_", " ")}
+                                </span>
+                              );
+                            }
+
+                            return (
+                              <div style={{ display: "flex", gap: "8px", minWidth: "210px" }}>
+                                <select
+                                  aria-label={`Select staff for complaint ${complaint.id}`}
+                                  value={selectedStaffByComplaint[complaint.id] || ""}
+                                  onChange={(event) =>
+                                    setSelectedStaffByComplaint((previous) => ({
+                                      ...previous,
+                                      [complaint.id]: event.target.value,
+                                    }))
+                                  }
+                                  disabled={staffListLoading || assigningComplaintId === complaint.id}
+                                  style={{ minWidth: "125px", padding: "8px", borderRadius: "8px" }}
+                                >
+                                  <option value="">
+                                    {staffListLoading ? "Loading staff..." : "Select staff"}
+                                  </option>
+                                  {adminStaff.map((staff) => (
+                                    <option key={staff.id} value={staff.id}>
+                                      {staff.name || staff.email || `Staff #${staff.id}`}
+                                    </option>
+                                  ))}
+                                </select>
+
+                                <button
+                                  type="button"
+                                  className="primary-button"
+                                  onClick={() => assignComplaintToStaff(complaint.id)}
+                                  disabled={
+                                    !selectedStaffByComplaint[complaint.id] ||
+                                    assigningComplaintId === complaint.id ||
+                                    staffListLoading
+                                  }
+                                >
+                                  {assigningComplaintId === complaint.id ? "Assigning..." : "Assign"}
+                                </button>
+                              </div>
+                            );
+                          })()}
                         </td>
                       </tr>
                     );
